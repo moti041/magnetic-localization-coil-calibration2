@@ -1,0 +1,186 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\title{Magnetic Localization with Almost-Orthogonal Coils: A First-Order Calibration and Position Correction Method}
+\author{Author Name}
+\date{\today}
+\begin{document}
+\maketitle
+\begin{abstract}
+Scalar magnetic localization using three nominally orthogonal coils admits an analytical position estimate. This draft investigates an extension to small fixed angular installation errors, i.e., to almost-orthogonal coil systems. A first-order calibration model and a subsequent position correction are formulated. Numerical and experimental validation remain to be completed.
+\end{abstract}
+
+\section{Introduction}
+Magnetic localization determines the position of a sensor relative to a controlled magnetic source. It is attractive in environments where optical and radio-frequency methods degrade or fail---underwater, underground, inside the human body, or through non-magnetic obstructions---because quasi-static magnetic fields penetrate most media with negligible distortion. A central practical difficulty, however, is that vector (three-component) magnetic measurements are only useful if the orientation of the sensor is known: the sensor reads the field in its own body frame, so any attitude error maps directly into position error. Attitude must then be supplied by an additional sensor (inclinometer, gyroscope, reference to the geomagnetic field), which adds hardware, drift, and error coupling.
+
+This difficulty motivated the approach of Zhang et al.~\cite{zhang2015}. Their key observation is that the \emph{modulus} of the magnetic field is invariant under rotation of the sensor frame. By driving three concentric, mutually orthogonal coils sequentially (time-division multiplexing, with an idle slot for background-field measurement) and recording only the three field magnitudes $H_1,H_2,H_3$, they obtain a measurement set that is independent of sensor attitude. Under the dipole approximation and exact coil orthogonality, the sum $H_1^2+H_2^2+H_3^2$ becomes independent of direction, which yields a closed-form expression for the range and, by back-substitution, for the full position (their Eqs.~7--11). The method thus combines three desirable properties: no attitude sensing, no iteration, and no singular point of the kind that affects component-based inversion near the coordinate planes.
+
+The closed-form solution, however, rests on a hardware assumption: that the three coil moment directions are \emph{exactly} mutually orthogonal and aligned with the nominal axes. In practice, manufacturing tolerances, winding asymmetries, and mechanical deformation produce small fixed angular deviations of the coil axes. Zhang et al.\ themselves simulate a $\pm 1^\circ$ source inclination and observe coordinate errors at the percent level (maximum $1.3\,\%$), but they treat the tilt as an uncontrolled disturbance: no procedure is given to estimate or compensate the deviations, and the error enters the position estimate at first order in the misalignment angles. Their formulation also provides no estimation framework (no least squares, Jacobians, or error propagation) and does not analyze the sign ambiguity inherent in the squared-coordinate solution.
+
+Calibration of coil misalignment has previously been investigated by Zikmund and Ripka~\cite{zikmund2013calibration}. Their position-based calibration method uses vector magnetic field measurements acquired at known reference positions and employs Levenberg--Marquardt nonlinear optimization to estimate four angular deviations and three magnetic moment magnitudes, with one coil serving as an orientation reference. Their experimental procedure requires consistent magnetometer orientation across the reference positions. The approach investigated here differs in several respects: it uses scalar field magnitude measurements, estimates six angular installation deviations (two per coil), exploits Zhang's analytical localization solution, performs a first-order calibration based on position discrepancies at known reference positions, and applies a subsequent position correction using the estimated angular deviations. Scalar magnetometers may provide higher measurement sensitivity and reduced sensor-axis calibration requirements, but they also provide less directional information per measurement; no claim is made here that scalar calibration is inherently more accurate than vector calibration, nor that scalar coil calibration is itself novel.
+
+The present work investigates an upgrade of Zhang's method that retains its attractive properties---scalar magnitude measurements, attitude independence, and the analytical solution as an initial estimate---while relaxing the exact-orthogonality assumption to one of almost-orthogonality: the coil axes are allowed small fixed angular installation deviations, consistent with the first-order approximation used throughout. The measurement model is extended with six fixed angular installation deviations, two per coil. A first-order calibration procedure estimates these deviations from magnitude measurements at known reference positions, and a subsequent first-order correction improves the position estimate obtained from the original closed form. In this way the closed-form solution of Zhang et al.\ is repurposed as a cheap initializer whose systematic misalignment-induced bias is identified once, during calibration, and compensated during operation. Novelty relative to the wider literature on coil-misalignment calibration remains to be established, and numerical and experimental validation are left for completion.
+
+\section{Proposed experimental setup}
+Figure~\ref{fig:setup} illustrates a conceptual laboratory arrangement for calibration and independent localization tests. The illustration is not a photograph of a completed experiment. The coordinate axes denote nominal coil directions; actual coil moments may deviate from them. Known sensor positions are used for calibration, and separate positions are reserved for validation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{experimental_setup.png}
+  \caption{Conceptual experimental setup with three nominally orthogonal coils, sequential excitation, a magnetometer, and a translation stage. The measurement grid and current values are illustrative.}
+  \label{fig:setup}
+\end{figure}
+
+\section{Measurement model}
+Let $\bm r\in\mathbb R^3$ denote the sensor position and $\bm\alpha\in\mathbb R^6$ the six small angular installation deviations, two per coil. Each coil is activated separately. Define the scalar measurement vector
+\begin{equation}\label{eq:model}
+\bm h=\bm H(\bm r,\bm\alpha)+\bm\epsilon,\qquad
+\bm H=[H_1,H_2,H_3]^T.
+\end{equation}
+Here $H_k$ denotes the magnitude of the field generated by coil $k$, after background removal, and $\bm\epsilon$ denotes measurement error. For the initial numerical analysis the measurement error is modeled as additive Gaussian noise,
+\begin{equation}\label{eq:noise}
+\bm\epsilon\sim\mathcal N(\bm 0,\sigma_s^2 I_3),
+\end{equation}
+where $\sigma_s$ represents the effective standard deviation of the scalar field magnitude measurements, defined after background-field removal, and the errors are initially assumed independent between the three coil activations. The extraction of the coil field magnitude from scalar total-field measurements is a separate practical problem and is not addressed by this model. The dipole approximation, common coil center, and known moment magnitudes are assumed. The ideal configuration is $\bm\alpha=\bm 0$. Background removal from scalar total-field measurements alone is not assumed to be exact.
+
+\section{Orthogonal baseline}
+The magnitude measurements are acquired from the actual, almost-orthogonal coil system. In the noise-free case,
+\begin{equation}\label{eq:meastrue}
+\bm h=\bm H(\bm r_{\rm true},\bm\alpha).
+\end{equation}
+These measurements are supplied to the original analytical localization algorithm of Zhang et al. (their Eqs.~7--11), which assumes perfect coil orthogonality:
+\begin{equation}\label{eq:zhanginv}
+\bm r_0=f_{\rm Zhang}(\bm h).
+\end{equation}
+By construction, the output $\bm r_0$ is the position that, under the ideal orthogonal model $\bm\alpha=\bm 0$, exactly reproduces the measurements obtained from the actual almost-orthogonal system. Therefore, assuming noise-free measurements and the existence of an admissible solution,
+\begin{equation}\label{eq:baseline}
+\bm H(\bm r_0,\bm 0)=\bm h=\bm H(\bm r_{\rm true},\bm\alpha).
+\end{equation}
+Thus $\bm r_0$ is the equivalent position in the ideal orthogonal model, and its deviation from $\bm r_{\rm true}$ reflects the unmodeled misalignment.
+The original squared-coordinate solution can admit up to eight sign combinations. During calibration, the candidate closest to the known reference position is selected. During localization, an independent branch-selection constraint is required.
+
+\section{Calibration of coil misalignment angles}
+The objective of this section is to estimate the six unknown angular deviations $\bm\alpha\in\mathbb R^6$ from measurements acquired at known reference positions. Define $\Delta\bm r=\bm r_{\rm true}-\bm r_0$. Following the supplied derivation, expand Eq.~\eqref{eq:model} about $(\bm r_0,\bm 0)$:
+\begin{equation}\label{eq:taylor}
+\bm H(\bm r_{\rm true},\bm\alpha)\approx
+\bm H(\bm r_0,\bm 0)+J_r\Delta\bm r+J_\alpha\bm\alpha,
+\end{equation}
+where $J_r\in\mathbb R^{3\times3}$ and $J_\alpha\in\mathbb R^{3\times6}$ are the position and angular Jacobians evaluated at the expansion point. Combining Eqs.~\eqref{eq:baseline} and \eqref{eq:taylor} yields
+\begin{equation}\label{eq:cal}
+J_\alpha\bm\alpha\approx-J_r\Delta\bm r.
+\end{equation}
+For each known calibration position $i=1,\dots,N$, the baseline estimate $\bm r_{0,i}$ is computed from the corresponding measurements via Eq.~\eqref{eq:zhanginv}, so the position discrepancy
+\begin{equation}\label{eq:dri}
+\Delta\bm r_i=\bm r_{{\rm true},i}-\bm r_{0,i}
+\end{equation}
+is known. Since $\bm\alpha$ is a fixed property of the coil system, Eq.~\eqref{eq:cal} holds at every calibration position, and the $N$ relations are stacked into the linear system
+\begin{equation}\label{eq:stacked}
+A\bm\alpha\approx-\bm b,
+\end{equation}
+where $A$ is the calibration matrix constructed by vertically stacking the angular Jacobians evaluated at the different calibration points,
+\begin{equation}\label{eq:Amat}
+A=\begin{bmatrix}J_{\alpha,1}\\ J_{\alpha,2}\\ \vdots\\ J_{\alpha,N}\end{bmatrix}\in\mathbb R^{3N\times6},
+\qquad
+J_{\alpha,i}=\left.\frac{\partial\bm H(\bm r,\bm\alpha)}{\partial\bm\alpha}\right|_{(\bm r_{0,i},\,\bm 0)}\in\mathbb R^{3\times6},
+\end{equation}
+and
+\begin{equation}\label{eq:bvec}
+\bm b=\begin{bmatrix}J_{r,1}\Delta\bm r_1\\ J_{r,2}\Delta\bm r_2\\ \vdots\\ J_{r,N}\Delta\bm r_N\end{bmatrix}\in\mathbb R^{3N}.
+\end{equation}
+Each angular Jacobian $J_{\alpha,i}$ contains three rows, corresponding to the three magnetic field magnitude measurements, and six columns, corresponding to the six unknown angular deviations; each row depends only on the two angular deviations of the corresponding coil. The least-squares estimate of the misalignment angles is
+\begin{equation}\label{eq:alphahat}
+\boxed{\;\hat{\bm\alpha}=-A^\dagger\bm b\;}
+\end{equation}
+where $A^\dagger$ denotes the Moore--Penrose pseudoinverse. A unique least-squares estimate of all six parameters requires
+\begin{equation}\label{eq:rank}
+\operatorname{rank}(A)=6.
+\end{equation}
+Explicit Jacobian expressions and validation of the calibration model are left for completion.
+
+\section{Position correction}
+After calibration, Eq.~\eqref{eq:cal} is used again, with reversed roles: the angular deviations are now known through their estimate $\hat{\bm\alpha}$, while the true sensor position is unknown. Given a new measurement vector $\bm h$, the initial position is first computed with Zhang's original analytical method, $\bm r_0=f_{\rm Zhang}(\bm h)$ as in Eq.~\eqref{eq:zhanginv}. Then, starting from Eq.~\eqref{eq:cal},
+\begin{equation}\label{eq:corrrel}
+J_r\Delta\bm r\approx-J_\alpha\hat{\bm\alpha},
+\end{equation}
+and, assuming $J_r$ is invertible, the position correction is isolated as
+\begin{equation}\label{eq:drhat}
+\boxed{\;\widehat{\Delta\bm r}=-J_r^{-1}J_\alpha\hat{\bm\alpha}\;}
+\end{equation}
+The corrected position estimate is therefore
+\begin{equation}\label{eq:corrected}
+\boxed{\;\hat{\bm r}=\bm r_0-J_r^{-1}J_\alpha\hat{\bm\alpha}\;}
+\end{equation}
+where $\bm r_0$ is Zhang's original position estimate and $-J_r^{-1}J_\alpha\hat{\bm\alpha}$ is the proposed first-order correction accounting for the calibrated misalignment. The correction is local and requires an admissible initial branch and a sufficiently well-conditioned position Jacobian.
+
+\section{Results}\label{sec:results}
+% Insert verified simulation and/or laboratory results here.
+The following numerical validation experiments are planned. No results are reported in this draft, and no performance claims are made.
+
+\subsection{Experiment A: angular calibration accuracy}
+% Placeholder: no results yet.
+Compare the estimated six angular deviations $\hat{\bm\alpha}$ from Eq.~\eqref{eq:alphahat} with their ground-truth values, evaluate the angular RMSE, and investigate sensitivity to the scalar measurement noise level $\sigma_s$ of Eq.~\eqref{eq:noise}.
+
+\subsection{Experiment B: position correction accuracy}
+% Placeholder: no results yet.
+Compare the original position estimate $\bm r_0$ of Eq.~\eqref{eq:zhanginv} with the corrected estimate $\hat{\bm r}$ of Eq.~\eqref{eq:corrected} at independent test positions that were not used for calibration, and evaluate absolute and relative localization errors.
+
+\subsection{Experiment C: influence of calibration geometry}
+% Placeholder: no results yet.
+Investigate the number of calibration positions $N$ and their spatial distribution, and evaluate the rank, singular values, and condition number of the calibration matrix $A$ of Eq.~\eqref{eq:Amat} in relation to the condition of Eq.~\eqref{eq:rank}.
+
+\subsection{Experiment D: comparison with direct scalar nonlinear optimization}
+% Placeholder: no results yet.
+Compare the proposed first-order calibration with direct scalar calibration using Levenberg--Marquardt nonlinear optimization, under identical measurements, calibration positions, and unknown parameters, and compare angular estimation accuracy and computational cost. A full scalar-versus-vector performance comparison is outside the scope of this paper.
+
+\section{Conclusion and future work}
+A first-order framework for extending the orthogonal-coil localization model to small fixed installation deviations has been outlined. Its accuracy, identifiability and practical limitations require validation.
+
+A potential future investigation concerns the comparison of scalar-based and vector-based coil calibration. Given identical calibration positions and coil configurations, an analytical criterion could be derived to determine the relative measurement noise levels at which the two approaches achieve equivalent angular estimation accuracy. Such a theoretical criterion could subsequently be validated using Monte Carlo simulations. This is stated as a direction for future research; no such comparison is performed or demonstrated in the present work.
+
+\appendix
+\section{Ideas for further development (working notes)}
+% Remove this section before submission, or incorporate validated results into the main text.
+\begin{itemize}
+\item Review related literature on coil misalignment calibration and scalar magnetic localization before claiming novelty.
+\item Derive and verify the explicit Jacobians against numerical differentiation.
+\item Study identifiability, rank, singular values and calibration geometry.
+\item Compare the proposed calibration with direct fitting at known reference positions.
+\item Investigate an exact non-orthogonal formulation and compare it with the first-order approximation.
+\item Study sensitivity to measurement noise, moment uncertainty and background-field removal.
+\item Examine branch ambiguity, invalid ideal solutions and near-singular configurations.
+\item Add simulation comparisons and, subject to authorization, laboratory validation using independent test positions.
+\item Review the following related publications before making final novelty claims: ``Scalar Calibration of the 3-D Coil System'' (2010) and ``Precise Scalar Calibration of a Tri-Axial Braunbek Coil System'' (2015). Their technical contributions are not described here pending review of the full texts.
+\end{itemize}
+
+\subsection{Analytical comparison of scalar and vector calibration}
+% Working note: future research idea only; not part of the main manuscript.
+For identical calibration geometries and identical estimated parameters, let $H_v$ denote the stacked vector measurement Jacobian, $H_s$ the stacked scalar measurement Jacobian, $\sigma_v$ the vector measurement noise standard deviation per axis, and $\sigma_s$ the scalar measurement noise standard deviation. Under independent Gaussian noise, full-column-rank Jacobians, and a locally linearized estimation model, the corresponding angular covariance approximations are
+\begin{equation}\label{eq:Pv}
+P_v=\sigma_v^2\,(H_v^TH_v)^{-1},
+\end{equation}
+\begin{equation}\label{eq:Ps}
+P_s=\sigma_s^2\,(H_s^TH_s)^{-1}.
+\end{equation}
+Equating the total angular variances $\operatorname{tr}(P_v)=\operatorname{tr}(P_s)$ defines the analytical break-even noise ratio
+\begin{equation}\label{eq:breakeven}
+\frac{\sigma_v}{\sigma_s}
+=\sqrt{\frac{\operatorname{tr}\!\left[(H_s^TH_s)^{-1}\right]}
+{\operatorname{tr}\!\left[(H_v^TH_v)^{-1}\right]}}.
+\end{equation}
+Future research would investigate: the noise ratio at which both approaches achieve equivalent angular RMSE; the influence of calibration geometry on this ratio; the influence of the number of calibration positions; the relationship between the theoretical covariance approximation and actual algorithm performance; and Monte Carlo validation of the analytical prediction. This comparison is meaningful only under identical estimated parameters and equivalent physical assumptions, and it is deliberately kept in these working notes rather than in the main body of the current manuscript.
+
+\begin{thebibliography}{9}
+\bibitem{zhang2015}
+S. Zhang, D. Liu, H. Zhang, and S. Zhou,
+``Research on Magnetometer Positioning Technology Based on a Variable Magnetic Source,''
+\emph{Applied Mechanics and Materials}, vol. 721, pp. 490--495, 2015.
+\href{https://doi.org/10.4028/www.scientific.net/AMM.721.490}{doi:10.4028/www.scientific.net/AMM.721.490}.
+\bibitem{zikmund2013calibration}
+A. Zikmund and P. Ripka,
+``Calibration of the 3-D Coil System's Orthogonality,''
+\emph{IEEE Transactions on Magnetics}, vol. 49, no. 1, pp. 66--68, 2013.
+\href{https://doi.org/10.1109/TMAG.2012.2218583}{doi:10.1109/TMAG.2012.2218583}.
+\end{thebibliography}
+\end{document}
