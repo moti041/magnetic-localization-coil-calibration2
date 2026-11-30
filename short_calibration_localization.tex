@@ -3,6 +3,7 @@
 \usepackage{amsmath,amssymb,bm}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage[hidelinks]{hyperref}
 \newif\ifshowcoderefs
 \showcoderefstrue
@@ -14,8 +15,9 @@
 \setlength{\belowcaptionskip}{2pt}
 \setlength{\parindent}{1em}
 \pagestyle{plain}
-\title{\vspace{-0.8em}A Unified First-Order Calibration and Localization Correction\\
-for Almost-Orthogonal Scalar Magnetic Sources\vspace{-0.3em}}
+\title{\vspace{-0.8em}A Unified First-Order Calibration and Localization
+Correction\\
+for Nearly Orthogonal Scalar Magnetic Sources\vspace{-0.3em}}
 \author{Author Name}
 \date{}
 \begin{document}
@@ -23,52 +25,111 @@ for Almost-Orthogonal Scalar Magnetic Sources\vspace{-0.3em}}
 \vspace{-1.0em}
 \begin{abstract}
 \noindent
-An existing analytical scalar magnetic localization method assumes perfectly orthogonal source coils. Fixed installation errors violate that assumption and bias the closed-form position estimate at first order in the misalignment angles. This paper presents a unified first-order perturbation framework in which the same angular parameters are estimated offline from localization discrepancies at known positions and then reused online to correct localization at unknown positions. Both stages use only scalar field magnitudes and retain the original analytical solution; the correction is a direct, non-iterative linear solve rather than a new nonlinear localization problem. Because calibration positions are stationary, repeated measurements can be coherently integrated. For independent zero-mean noise, \(K\) averages raise the effective SNR by \(10\log_{10}(K)\) and can drive calibration toward the linearization floor. Longer integration does not remove that floor: averaging reduces only random measurement noise, whereas the floor is the second-order remainder omitted by the first-order expansion. Once the noise is negligible, the estimator still solves the truncated relation and cannot recover the neglected terms. Monte Carlo trials give a noise-free angular floor of 8.55--11.52\% for 5--50 positions. With noise-free calibration, the correction lowers the 80\,dB relative position RMSE from 2.43\% to 0.077\% at unseen positions. No laboratory conclusions are drawn.
+Fixed installation errors violate the orthogonality assumed by analytical scalar
+magnetic localization methods and induce a first-order position bias. We estimate six
+coil misalignment angles offline from localization discrepancies at known
+positions and use them in a non-iterative correction to Zhang's analytical
+solution~\cite{zhang2015}. Stationary calibration permits measurement averaging: for
+independent zero-mean noise, \(K\) averages increase SNR by \(10\log_{10}(K)\).
+Sufficient averaging can approach the noise-free regime, but cannot eliminate the
+linearization floor caused by the neglected higher-order terms. Compared to ground
+truth angles, Monte Carlo trials show a noise-free estimation relative error of
+8.55--11.52\% for 5--50 positions. With noise-free calibration, the correction
+reduces the relative position RMSE at unseen positions from 2.66\% to 1.06\% at a
+realistic 30\,dB localization SNR, and from 2.43\% to 0.077\% in the high-SNR
+limit (80\,dB).
 \end{abstract}
-\noindent\textbf{Keywords:} scalar magnetic localization; coil misalignment; first-order calibration; position correction; coherent integration.
+\noindent\textbf{Keywords:} scalar magnetic localization; coil misalignment;
+first-order calibration; position correction; coherent integration.
 
 \section{Introduction}
-Scalar localization with three sequentially excited coils, arranged as in Fig.~\ref{fig:setup}, is attractive because the field modulus is independent of sensor attitude. The closed-form solution of Zhang et al.\ (2015)~\cite{zhang2015} further assumes that the three moment directions are exactly orthogonal. Manufacturing and installation errors of up to about \(2^\circ\) have been reported for three-dimensional coil systems~\cite{zikmund2013calibration}. Such errors are not estimated or compensated by the original analytical method, so they appear as a systematic position bias.
-
-Coil-orthogonality calibration and localization-error compensation have each been studied before. The contribution here is their combination: six installation angles, identified from scalar magnitudes, are not an end product. They re-enter the same first-order model as the coefficients of an online position correction. The original analytical estimate is preserved as the initializer. No claim is made that scalar calibration is inherently more accurate than vector calibration.
+Scalar localization with three sequentially excited coils (Fig.~\ref{fig:setup})
+is independent of sensor attitude. The closed-form solution of Zhang et al.\
+(2015)~\cite{zhang2015} assumes exactly orthogonal coil moments. Manufacturing
+and installation errors of up to about \(2^\circ\) have been reported for
+three-dimensional coil systems~\cite{zikmund2013calibration} and can produce
+systematic position bias.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{experimental_setup.png}
-  \caption{Conceptual source and sensor arrangement. Three nominally orthogonal coils are excited sequentially, and only the field magnitude is measured. Known stage positions are used for calibration; separate positions are reserved for localization. This is not a laboratory photograph. The indicated currents and example grid are illustrative and are not the simulation conditions used below.}
+  \includegraphics[width=0.6\linewidth]{experimental_setup.png}
+  \caption{Conceptual source and sensor arrangement. Three nominally
+  orthogonal coils are excited sequentially, and only the field magnitude is
+  measured. Known stage positions are used for calibration; separate positions
+  are reserved for localization. This is not a laboratory photograph. The
+  indicated currents and example grid are illustrative and are not the
+  simulation conditions used below.}
   \label{fig:setup}
 \end{figure}
 
+We combine coil-orthogonality calibration and localization-error compensation: a
+shared first-order model relates six installation angles, estimated from scalar
+magnitudes at known positions, to a correction of the analytical position
+estimate. Both stages use scalar field magnitudes.
+
 \section{Shared calibration and localization model}
-Let \(\bm r\in\mathbb R^3\) be the sensor position and \(\bm\alpha\in\mathbb R^6\) the two small angular deviations of each coil. Scalar measurements after background removal are
+Let \(\bm r\in\mathbb R^3\) be the sensor position and \(\bm\alpha\in\mathbb
+R^6\) the two small angular deviations of each coil. Scalar measurements after
+background removal are
 \begin{equation}\label{eq:model}
 \bm h=\bm H(\bm r,\bm\alpha)+\bm\epsilon,\qquad
 \bm\epsilon\sim\mathcal N(\bm 0,\sigma_s^2 I_3).
 \end{equation}
-The dipole approximation, a common coil center, and known moment magnitudes are assumed. With \(C_m=\mu_0 m/(4\pi)\) and unit moment direction \(\bm u_k\), each scalar channel is
-\begin{equation}\label{eq:dipole}
-H_k(\bm r,\bm u_k)
-=\frac{C_m}{r^4}\sqrt{3(\bm u_k^T\bm r)^2+r^2},
+The dipole approximation, a common coil center, and known moment magnitudes are
+assumed. Let \(\bm m_k\) denote the moment vector of coil \(k\). The magnetic
+field produced by this coil at \(\bm r\ne\bm 0\) is
+\[
+\bm B_k(\bm r)=\frac{\mu_0}{4\pi r^5}
+\left[3\bm r(\bm m_k^T\bm r)-r^2\bm m_k\right],
 \qquad r=\|\bm r\|.
+\]
+Taking its magnitude gives the scalar channel
+\begin{equation}\label{eq:dipole}
+H_k(\bm r,\bm m_k)=\|\bm B_k(\bm r)\|
+=\frac{\mu_0}{4\pi r^4}\sqrt{3(\bm m_k^T\bm r)^2+r^2\|\bm m_k\|^2}.
 \end{equation}
-This is the field used by the simulation. Equivalently, with \(\cos\theta_k=\bm u_k^T\bm r/r\),
-\(H_k=(C_m/r^3)\sqrt{1+3\cos^2\theta_k}\).
-The six deviations are ordered as \(\bm\alpha=[\alpha_{xy},\alpha_{xz},\alpha_{yx},\alpha_{yz},\alpha_{zx},\alpha_{zy}]^T\). To first order, the moment directions are
+Equivalently, with
+\(\cos\theta_k=\bm m_k^T\bm r/(\|\bm m_k\|r)\),
+\[
+H_k=\frac{\mu_0\|\bm m_k\|}{4\pi r^3}\sqrt{1+3\cos^2\theta_k}.
+\]
+Order the deviations as
+\(\bm\alpha=[\alpha_{xy},\alpha_{xz},\alpha_{yx},
+\alpha_{yz},\alpha_{zx},\alpha_{zy}]^T\),
+where the first subscript identifies the nominal coil axis. The \(x\)-, \(y\)-,
+and \(z\)-coils are numbered \(1\), \(2\), and \(3\), respectively. With
+\(M_k=\|\bm m_k\|\), their moments are, to first order,
 \begin{equation}\label{eq:tilts}
 \begin{aligned}
-\bm n_x&\approx\bm e_x+\alpha_{xy}\bm e_y+\alpha_{xz}\bm e_z,\\
-\bm n_y&\approx\bm e_y+\alpha_{yx}\bm e_x+\alpha_{yz}\bm e_z,\\
-\bm n_z&\approx\bm e_z+\alpha_{zx}\bm e_x+\alpha_{zy}\bm e_y.
+\bm m_1&\approx\frac{M_1}{\sqrt{1+\alpha_{xy}^2+\alpha_{xz}^2}}
+\begin{bmatrix}1\\\alpha_{xy}\\\alpha_{xz}\end{bmatrix},&
+\bm m_2&\approx\frac{M_2}{\sqrt{1+\alpha_{yx}^2+\alpha_{yz}^2}}
+\begin{bmatrix}\alpha_{yx}\\1\\\alpha_{yz}\end{bmatrix},&
+\bm m_3&\approx\frac{M_3}{\sqrt{1+\alpha_{zx}^2+\alpha_{zy}^2}}
+\begin{bmatrix}\alpha_{zx}\\\alpha_{zy}\\1\end{bmatrix}.
 \end{aligned}
 \end{equation}
-The ideal directions are recovered when \(\bm\alpha=\bm 0\). Feeding \(\bm h\) to the orthogonal closed form gives \(\bm r_0=f_0(\bm h)\). In the noise-free admissible case,
+These normalized expressions agree to first order with the angular
+parameterization used in the simulation. The ideal directions are recovered when
+\(\bm\alpha=\bm 0\).
+
+Using measurements obtained in the non-ideal case, \(\bm h=\bm H(\bm r_{\rm
+true},\bm\alpha)\), as the input for extracting \(\bm r_0\) from Zhang's
+analytical solution (for the ideal \(\bm\alpha=\bm 0\) case) leads to the
+following result (in the noise-free case, provided an admissible ideal solution
+exists):
 \begin{equation}\label{eq:baseline}
 \bm H(\bm r_0,\bm 0)=\bm h=\bm H(\bm r_{\rm true},\bm\alpha),
 \end{equation}
-so \(\bm r_0-\bm r_{\rm true}\) is the misalignment-induced localization error. The squared-coordinate solution has up to eight sign branches. During calibration the branch nearest the known reference is selected; during localization the known positive octant is imposed. The true test coordinates are not used to choose the branch.
+so \(\bm r_0-\bm r_{\rm true}\) is the misalignment-induced localization error.
+Zhang's squared-coordinate solution has up to eight sign branches. Calibration
+selects the branch nearest the known reference; localization uses the known
+positive octant, without using the true test coordinates.
 
-\subsection{Taylor expansion}
-The scalar map is smooth in position and angle. Expand it about the orthogonal operating point \((\bm r_0,\bm 0)\):
+\subsection{Offline calibration: First-order approximation for estimating
+\texorpdfstring{\(\bm\alpha\)}{alpha}}
+The scalar map is smooth in position and angle. Expand it about the orthogonal
+operating point \((\bm r_0,\bm 0)\):
 \begin{equation}\label{eq:taylor}
 \bm H(\bm r_{\rm true},\bm\alpha)
 =
@@ -79,68 +140,124 @@ The scalar map is smooth in position and angle. Expand it about the orthogonal o
 \end{equation}
 where \(\Delta\bm r=\bm r_{\rm true}-\bm r_0\) and the Jacobians
 \begin{equation}\label{eq:jacobians}
-J_r=\left.\frac{\partial\bm H}{\partial\bm r}\right|_{(\bm r_0,\bm 0)}\in\mathbb R^{3\times3},
+J_r=\left.\frac{\partial\bm H}{\partial\bm r}\right|_{(\bm r_0,\bm 0)}\in\mathbb
+R^{3\times3},
 \qquad
-J_\alpha=\left.\frac{\partial\bm H}{\partial\bm\alpha}\right|_{(\bm r_0,\bm 0)}\in\mathbb R^{3\times6}
+J_\alpha=\left.\frac{\partial\bm H}{\partial\bm\alpha}\right|_{(\bm r_0,\bm
+0)}\in\mathbb R^{3\times6}
 \end{equation}
-are evaluated at Zhang's estimate with nominal directions. The remainder is second order,
+are evaluated at Zhang's estimate with nominal directions. Each field magnitude
+depends only on the two angles of its own coil, so each row of \(J_\alpha\) has
+four zero entries. The remainder is second order,
 \begin{equation}\label{eq:remainder}
 \bm R_2=O\!\left(\|\Delta\bm r\|^2+\|\bm\alpha\|^2\right)
 \quad\text{as}\quad
 (\Delta\bm r,\bm\alpha)\to\bm 0.
 \end{equation}
-Substitute \eqref{eq:baseline} into \eqref{eq:taylor}. The common field \(\bm H(\bm r_0,\bm 0)\) cancels, and discarding \(\bm R_2\) leaves the shared linear relation
+Substituting \eqref{eq:baseline} into \eqref{eq:taylor} cancels the common
+field. Discarding \(\bm R_2\) gives
 \begin{equation}\label{eq:shared}
 J_r\Delta\bm r+J_\alpha\bm\alpha\approx\bm 0,
 \qquad\text{or}\qquad
 J_\alpha\bm\alpha\approx -J_r\Delta\bm r.
 \end{equation}
-Equation~\eqref{eq:shared} is used twice, with opposite knowns. It is an approximation, not an identity: every later floor is the observable effect of \(\bm R_2\), not of a rank-deficient linear solve.
+The Jacobians are evaluated at the corresponding \(\bm r_0\) in each stage,
+since \(\bm r_{\rm true}\) is unknown during localization. The entries of
+\(J_\alpha\) follow from \eqref{eq:tilts} by the chain rule. Writing
+\(\alpha_{kj}\) for an angle of coil \(k\), the corresponding nonzero entry in
+row \(k\) is
+\begin{equation}\label{eq:jalpha-chain}
+\left.\frac{\partial H_k}{\partial\alpha_{kj}}\right|_{(\bm r_0,\bm 0)}
+=\left.\left(\frac{\partial H_k}{\partial\bm m_k}\right)^{\!T}
+\frac{\partial\bm m_k}{\partial\alpha_{kj}}\right|_{(\bm r_0,\bm 0)},
+\qquad
+\frac{\partial H_k}{\partial\bm m_k}
+=\left(\frac{\mu_0}{4\pi r^4}\right)^{\!2}
+\frac{3(\bm m_k^T\bm r)\bm r+r^2\bm m_k}{H_k},
+\end{equation}
+where the moment derivative is obtained from \eqref{eq:dipole}. At
+\(\bm\alpha=\bm 0\) the normalization factors in \eqref{eq:tilts} have zero
+derivative, so \(\partial\bm m_k/\partial\alpha_{kj}=M_k\,\hat{\bm e}_j\): each
+angle simply rotates the moment toward the axis named by its second subscript.
+For example, \(\partial\bm m_1/\partial\alpha_{xy}=M_1\hat{\bm e}_y\) for the
+\(x\)-coil tilting toward \(y\).
 
-The expansion point is deliberately \((\bm r_0,\bm 0)\), not \((\bm r_{\rm true},\bm\alpha)\). During localization \(\bm r_{\rm true}\) is unknown, so a Jacobian at the true position could not be formed. During calibration the reference is known, but the same expansion point is retained so that the matrices identified offline are the matrices applied online. The directions in \eqref{eq:tilts} enter \(J_\alpha\) only through their derivatives at \(\bm\alpha=\bm 0\); the finite angles themselves appear as the unknown vector, not inside the Jacobian.
-
-\paragraph{Offline calibration.}
-At \(N\) known positions the discrepancies \(\Delta\bm r_i\) are observed, while \(\bm\alpha\) is unknown but fixed. Stacking \eqref{eq:shared} gives
+At \(N_{\mathrm{calib}}\) known positions the discrepancies \(\Delta\bm r_i\) are observed, while
+\(\bm\alpha\) is unknown but fixed. Stacking \eqref{eq:shared} gives
 \begin{equation}\label{eq:stacked}
 A\bm\alpha\approx-\bm b,
 \quad
-A=\begin{bmatrix}J_{\alpha,1}\\ \vdots\\ J_{\alpha,N}\end{bmatrix}\in\mathbb R^{3N\times 6},
+A=\begin{bmatrix}J_{\alpha,1}\\ \vdots\\ J_{\alpha,N_{\mathrm{calib}}}\end{bmatrix}\in\mathbb
+R^{3N_{\mathrm{calib}}\times 6},
 \quad
-\bm b=\begin{bmatrix}J_{r,1}\Delta\bm r_1\\ \vdots\\ J_{r,N}\Delta\bm r_N\end{bmatrix}.
+\bm b=\begin{bmatrix}J_{r,1}\Delta\bm r_1\\ \vdots\\ J_{r,N_{\mathrm{calib}}}\Delta\bm
+r_{N_{\mathrm{calib}}}\end{bmatrix}.
 \end{equation}
 The estimate is
 \begin{equation}\label{eq:alphahat}
 \hat{\bm\alpha}=-A^{\dagger}\bm b,
 \end{equation}
-which is unique in the least-squares sense when \(\operatorname{rank}(A)=6\). Calibration is therefore a fit to localization errors, not a separate field-inversion problem.
+which is unique in the least-squares sense when \(\operatorname{rank}(A)=6\).
 
-\paragraph{Online localization.}
-At an unknown position the same equation is solved for the position error, using the calibrated angles:
+\subsection{Online localization}
+At an unknown position, the true position is Zhang's estimate plus the
+misalignment-induced error,
+\begin{equation}\label{eq:rdecomp}
+\bm r_{\rm true}=\bm r_0+\Delta\bm r,
+\qquad
+\Delta\bm r\approx-J_r^{-1}J_\alpha\bm\alpha,
+\end{equation}
+where the second relation solves \eqref{eq:shared} for the position error.
+Substituting the calibrated angles gives the corrected estimate
 \begin{equation}\label{eq:corrected}
 \hat{\bm r}=\bm r_0-J_r^{-1}J_\alpha\hat{\bm\alpha},
 \end{equation}
-provided the selected branch is admissible and \(J_r\) is invertible. Thus calibration is an input to localization, and both stages share the truncation of \eqref{eq:taylor}. Under ideal calibration, noise-free measurements, and local invertibility, \eqref{eq:corrected} cancels the first-order misalignment bias and leaves the second-order residual \(\bm R_2\). The correction is physics-based and non-iterative; it does not replace \(f_0\) by a new nonlinear solver. Longer coherent integration can make the calibration noise negligible relative to \(\bm R_2\), but it cannot estimate the terms omitted by \eqref{eq:remainder}.
+provided the selected branch is admissible and \(J_r\) is invertible. Under
+ideal calibration and noise-free measurements, \eqref{eq:corrected} cancels the
+first-order misalignment bias, leaving a second-order residual.
 
-\section{Coherent integration at calibration}
-The angles are mechanical constants, and each calibration position can be held fixed. This is the operational distinction from online localization, where the sensor may move and long averaging is not available. If \(K\) independent measurements at one stationary position have zero-mean noise of variance \(\sigma_s^2\), their average has variance \(\sigma_s^2/K\). With the manuscript SNR definition \(\mathrm{SNR}_{\mathrm{dB}}=20\log_{10}(B_{\mathrm{ref}}/\sigma_s)\), the effective improvement is
+\section{Coherent integration -- the difference between offline and real-time
+(online) operation}
+At a fixed calibration position, averaging \(K\) independent measurements with
+zero-mean noise of variance \(\sigma_s^2\) reduces the variance to
+\(\sigma_s^2/K\). With
+\(\mathrm{SNR}_{\mathrm{dB}}=20\log_{10}(B_{\mathrm{ref}}/\sigma_s)\), the
+improvement is
 \begin{equation}\label{eq:ksnr}
 \Delta\mathrm{SNR}_{\mathrm{dB}}=10\log_{10}(K).
 \end{equation}
-For example, \(K=10\), \(100\), and \(10^4\) repeated excitations improve the calibration SNR by \(10\), \(20\), and \(40\,\mathrm{dB}\), respectively, provided the field and the position remain stable and the noise stays independent and zero-mean. Coherent integration can therefore move a practical calibration from a noise-dominated operating point toward the highest SNR shown in Fig.~\ref{fig:snr}. It cannot remove the error that remains when \(\sigma_s=0\). That residual is the linearization floor of \eqref{eq:shared}: omitted second-order terms in the angle expansion, not an averaging artifact. Once the curves in Fig.~\ref{fig:snr} have flattened, further integration changes the estimate only within that floor.
+For example, \(K=10\), \(100\), and \(10^4\) repeated excitations improve the
+calibration SNR by \(10\), \(20\), and \(40\,\mathrm{dB}\), respectively,
+provided the field and position remain stable and the noise remains independent
+and zero-mean. Averaging reduces random noise but not the linearization floor
+caused by terms omitted from \eqref{eq:shared}. During online localization,
+sensor motion changes the measured field and limits the coherent integration
+time. The attainable SNR gain may therefore be smaller than during stationary
+calibration.
 
-\section{Monte Carlo evidence}
-Six ground-truth angles were drawn independently from \(\mathcal U(-2^\circ,2^\circ)\) and held fixed within each of \(M=400\) trials. The same realizations and nested positive-octant calibration positions were used for every SNR and for a separate noise-free run. The reported metric is the relative angular RMSE of
+\section{Monte Carlo simulation -- calibration \& localization}
+\subsection{Calibration}
+Six ground-truth angles were drawn independently from \(\mathcal
+U(-2^\circ,2^\circ)\) and held fixed within each of \(M=400\) trials. The same
+realizations and nested positive-octant calibration positions were used for
+every SNR and for a separate noise-free run. The reported metric is the relative
+angular RMSE of
 \begin{equation}\label{eq:erel}
 e_{\mathrm{rel}}^{(t)}
 =\frac{\|\hat{\bm\alpha}^{(t)}-\bm\alpha_{\mathrm{GT}}^{(t)}\|_2}
 {\|\bm\alpha_{\mathrm{GT}}^{(t)}\|_2}\times 100\%.
 \end{equation}
-Measurement noise follows \eqref{eq:model}, with \(B_{\mathrm{ref}}=1\,\mu\mathrm{T}\). The selected interval is motivated by reported installation errors of up to \(2^\circ\)~\cite{zikmund2013calibration}. Independent uniform sampling is a simulation assumption, not a measured distribution.
+Measurement noise follows \eqref{eq:model}, with
+\(B_{\mathrm{ref}}=1\,\mu\mathrm{T}\). The selected interval is motivated by
+reported installation errors of up to \(2^\circ\)~\cite{zikmund2013calibration};
+the independent uniform distribution is assumed.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.72\linewidth]{simulation/results/figures/fig_expA_relative_rmse_vs_snr.pdf}
-  \caption{Relative angular RMSE versus SNR. Dotted lines are the directly simulated noise-free floors, not extrapolations.}
+  \includegraphics[width=0.72\linewidth]%
+    {simulation/results/figures/fig_expA_relative_rmse_vs_snr.pdf}
+    \caption{Relative angular RMSE versus SNR. Dotted lines are the directly
+  simulated noise-free floors, not extrapolations.}
   \label{fig:snr}
   \ifshowcoderefs
   {\footnotesize Implementation: see internal code reference [C1].\par}
@@ -154,7 +271,7 @@ Measurement noise follows \eqref{eq:model}, with \(B_{\mathrm{ref}}=1\,\mu\mathr
   \small
   \begin{tabular}{rcccc}
     \toprule
-    \(N\) & 5 & 10 & 20 & 50 \\
+    \(N_{\mathrm{calib}}\) & 5 & 10 & 20 & 50 \\
     \midrule
     80 dB & 11.52 & 11.66 & 9.02 & 8.55 \\
     Noise-free & 11.52 & 11.66 & 9.02 & 8.55 \\
@@ -162,36 +279,64 @@ Measurement noise follows \eqref{eq:model}, with \(B_{\mathrm{ref}}=1\,\mu\mathr
   \end{tabular}
 \end{table}
 
-At 80 dB the noisy and noise-free errors already agree to the reported precision, so this is the regime that coherent integration is intended to reach. The noise-free floor decreases only modestly with \(N\), from 11.52\% at five positions to 8.55\% at fifty. In all 400 noise-free trials the calibration matrix had rank six (worst condition number 14.97), no incorrect positive-octant branch was selected, and the largest relative forward and least-squares residuals were below \(1.2\times 10^{-15}\). The floor is therefore a model residual, not a numerical or geometric failure. Because the online correction \eqref{eq:corrected} inherits \(\hat{\bm\alpha}\), integration improves localization only by improving this shared parameter; it does not cancel the second-order term left by the first-order position correction.
+At 80 dB the noisy and noise-free errors agree to the reported precision. The
+noise-free floor decreases from 11.52\% at five positions to 8.55\% at fifty. In
+all 400 noise-free trials the calibration matrix had rank six (worst condition
+number 14.97), no incorrect positive-octant branch was selected, and the largest
+relative forward and least-squares residuals were below \(1.2\times 10^{-15}\).
+These results support a model-residual interpretation of the floor.
 
-\section{Localization after noise-free calibration}
-The localization test uses the same angle distribution and the limiting case of \eqref{eq:ksnr}: calibration at \(N=20\) known positions with \(\sigma_s=0\). Each of \(M=200\) trials then localizes \(N_t=20\) positive-octant positions drawn independently of the calibration set. Both methods see the same angles, test positions, and magnitude noise. The uncorrected estimate is Zhang's analytical solution in the known positive octant; the corrected estimate applies \eqref{eq:corrected}. The reported relative position RMSE is
+\subsection{Localization after noise-free calibration}
+The localization test uses the same angle distribution and noise-free
+calibration at \(N_{\mathrm{calib}}=20\) known positions. Each of \(M=200\) trials localizes
+\(N_t=20\) positive-octant positions drawn independently of the calibration set.
+Two estimators are compared head-to-head: the baseline is Zhang's uncorrected
+analytical solution \(\bm r_0\)~\cite{zhang2015}, and the proposed method
+applies the correction \eqref{eq:corrected} to the same \(\bm r_0\). Both
+receive identical angles, test positions, and magnitude noise, so any
+difference is due solely to the correction. The
+relative position RMSE is
 \begin{equation}\label{eq:er}
 e_r=
 \frac{\|\hat{\bm r}-\bm r_{\mathrm{GT}}\|_2}
 {\|\bm r_{\mathrm{GT}}\|_2}\times 100\%.
 \end{equation}
-Calibration SNR is infinite here. The abscissa of Fig.~\ref{fig:loc} is localization SNR only.
+Figure~\ref{fig:loc} varies the localization SNR.
 
-At 20\,dB the RMSE falls from 4.21\% to 3.41\%. By 80\,dB the uncorrected error has saturated at 2.43\%, whereas the corrected error is 0.077\%, a 96.8\% reduction. The high-SNR remainder is the truncation \(\bm R_2\) in \eqref{eq:taylor}, not measurement noise. Every calibration matrix had rank 6. The noise-free angular RMSE in this draw was 9.39\%, close to the \(N=20\) floor in Table~\ref{tab:floor}; the difference is the independent 200-trial sample.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.72\linewidth]{simulation/results/figures/fig_letter_localization_vs_snr.pdf}
-  \caption{Relative position RMSE versus localization SNR after noise-free calibration (\(N=20\), \(N_t=20\), \(M=200\)).}
+  \includegraphics[width=0.72\linewidth]%
+    {simulation/results/figures/fig_letter_localization_vs_snr.pdf}
+    \caption{Relative position RMSE versus localization SNR after noise-free
+  calibration: Zhang's uncorrected solution versus the proposed correction
+  (\(N_{\mathrm{calib}}=20\), \(N_t=20\), \(M=200\)).}
   \label{fig:loc}
   \ifshowcoderefs
   {\footnotesize Implementation: see internal code reference [C2].\par}
   \fi
 \end{figure}
 
+At 20\,dB the RMSE falls from 4.21\% (Zhang) to 3.41\% (proposed). At 30\,dB, a
+representative single-shot operating point, it falls from 2.66\% to 1.06\% (a
+60.2\% reduction). At 80\,dB Zhang's error
+saturates at its misalignment-bias floor of 2.43\%, while the proposed
+corrected error is 0.077\%, a 96.8\% reduction.
+Every calibration matrix had rank 6. The noise-free angular RMSE was 9.39\%,
+close to the \(N_{\mathrm{calib}}=20\) floor in Table~\ref{tab:floor}; the difference reflects
+the independent 200-trial sample.
+
 \section{Conclusion}
-The same first-order relation estimates six coil misalignments from known-position localization errors and then corrects unknown-position estimates without abandoning the analytical scalar solution. Stationary calibration and coherent integration are the practical route to the noise-free angular floor; longer integration cannot remove that floor. On positions withheld from calibration, noise-free calibration reduces the 80\,dB relative position RMSE from 2.43\% to 0.077\%. Laboratory validation remains future work.
+The proposed calibration and correction reduce misalignment-induced localization
+bias in simulation. On positions withheld from calibration, noise-free
+calibration reduces the relative position RMSE from 2.66\% to 1.06\% at 30\,dB
+and from 2.43\% to 0.077\% at 80\,dB.
+Laboratory validation remains future work.
 
 \begin{thebibliography}{9}
 \bibitem{zhang2015}
 S.~Zhang, D.~Liu, H.~Zhang, and S.~Zhou,
-``Research on magnetometer positioning technology based on a variable magnetic source,''
+``Research on magnetometer positioning technology based on a variable magnetic
+source,''
 \emph{Appl.\ Mech.\ Mater.}, vol.~721, pp.~490--495, 2015.
 \bibitem{zikmund2013calibration}
 A.~Zikmund and P.~Ripka,
@@ -202,27 +347,71 @@ A.~Zikmund and P.~Ripka,
 \ifshowcoderefs
 \section*{Internal Code References --- Remove Before Submission}
 \scriptsize
-These notes are not bibliographic citations. Set \texttt{showcoderefsfalse} before submission.
+These notes are not bibliographic citations. Set \texttt{showcoderefsfalse}
+before submission.
 \begin{description}\itemsep0.15em
 \item[{[C1]}] Fig.~\ref{fig:snr}.\\
-Script: \path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/simulate_angular_calibration.py}.\\
+Script:
+\path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/}%
+\path{simulate_angular_calibration.py}.\\
 Simulation function: \texttt{run\_experiment\_a}.\\
-Algorithm file: \path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/magnetic_model.py}.\\
-Functions: \texttt{calibrate\_misalignment\_angles}, \texttt{select\_best\_octant},\\
+Algorithm file:
+\path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/}%
+\path{magnetic_model.py}.\\
+Functions: \texttt{calibrate\_misalignment\_angles},
+\texttt{select\_best\_octant},\\
 \texttt{field\_magnitudes}, \texttt{moment\_directions}.\\
 Command, from the project root:\\
 \texttt{python -c "import numpy as np;}\\
-\texttt{from simulation.simulate\_angular\_calibration import load\_config, run\_experiment\_a;}\\
-\texttt{cfg=load\_config(); run\_experiment\_a(cfg, np.random.default\_rng(cfg['random\_seed']))"}
+\texttt{from simulation.simulate\_angular\_calibration import load\_config,
+run\_experiment\_a;}\\
+\texttt{cfg=load\_config(); run\_experiment\_a(cfg,
+np.random.default\_rng(cfg['random\_seed']))"}
 \item[{[C2]}] Fig.~\ref{fig:loc}.\\
-Script: \path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/simulate_localization_performance.py}.\\
+Script:
+\path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/}%
+\path{simulate_localization_performance.py}.\\
 Simulation function: \texttt{run\_letter\_localization\_vs\_snr}.\\
-Algorithm file: \path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/magnetic_model.py}.\\
-Functions: \texttt{calibrate\_misalignment\_angles}, \texttt{correct\_position},\\
+Algorithm file:
+\path{C:/Users/M00B752/scale_bias_M/calib_tiled_zhang/simulation/}%
+\path{magnetic_model.py}.\\
+Functions: \texttt{calibrate\_misalignment\_angles},
+\texttt{correct\_position},\\
 \texttt{zhang\_analytical\_localization}, \texttt{select\_best\_octant}.\\
 Command, from the project root:\\
 \texttt{python -c "from simulation.simulate\_localization\_performance}\\
-\texttt{import run\_letter\_localization\_vs\_snr; run\_letter\_localization\_vs\_snr()"}
+\texttt{import run\_letter\_localization\_vs\_snr;
+run\_letter\_localization\_vs\_snr()"}
 \end{description}
 \fi
+
+\ifshowcoderefs
+\section*{Abstract Disagreement --- Remove Before Submission}
+\scriptsize
+Notes on the manually edited abstract.
+\begin{description}\itemsep0.15em
+\item[30\,dB vs.\ 80\,dB --- mostly agree.] A single-shot localization SNR of
+30\,dB is indeed more realistic than 80\,dB, so the abstract now leads with the
+30\,dB result (RMSE $2.66\%\to1.06\%$, a 60\% reduction, taken directly from
+the simulation data behind Fig.~\ref{fig:loc}). Partial disagreement: the
+80\,dB number should not be dropped entirely. At 30\,dB both methods are still
+partly noise-limited, so that figure understates what the correction itself
+achieves; only at high SNR does the uncorrected error saturate at its
+misalignment-bias floor (2.43\%) while the corrected error reaches its
+second-order floor (0.077\%). The 80\,dB point is therefore what demonstrates
+that the \emph{bias} is removed, not the noise. It is also not purely
+hypothetical for the stationary case: 30\,dB raw plus $K=10^4$ averages
+($+40$\,dB, Eq.~\eqref{eq:ksnr}) gives an effective 70\,dB, although online
+(moving-sensor) operation cannot realize such gains. Both numbers are kept,
+with 30\,dB first.
+\item[Editorial fixes, no disagreement.] ``*put reference*'' was replaced with
+\verb|\cite{zhang2015}|; the literal asterisks in ``*(caused by higher-order
+terms)*'' and the stray ``!'' after 80\,dB were removed, since asterisks render
+verbatim in LaTeX. The parenthetical was kept as plain text (``caused by the
+neglected higher-order terms''). The 30\,dB figures were also added to the
+localization section and the conclusion so the abstract is supported by the
+body text.
+\end{description}
+\fi
+
 \end{document}
